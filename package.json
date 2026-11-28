@@ -1,0 +1,23 @@
+{
+  "name": "cuecard-ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "predev": "npm run build -w @cuecard/shared",
+    "dev": "concurrently -n api,ui -c cyan,magenta \"npm run dev -w @cuecard/api\" \"npm run dev -w @cuecard/ui\"",
+    "build": "npm run build -w @cuecard/shared && npm run build -w @cuecard/api && npm run build -w @cuecard/ui && npm run build:extension -w @cuecard/ui",
+    "pack:extension": "npm run build -w @cuecard/shared && npm run pack:extension -w @cuecard/ui",
+    "test": "npm test -w @cuecard/shared && npm test -w @cuecard/api",
+    "typecheck": "npm run typecheck -w @cuecard/shared && npm run typecheck -w @cuecard/api && npm run typecheck -w @cuecard/ui"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}

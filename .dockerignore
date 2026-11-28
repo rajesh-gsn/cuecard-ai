@@ -1,0 +1,12 @@
+node_modules
+.git
+.env
+.env.*
+!.env.example
+.cache
+apps/api/.cache
+dist
+apps/ui/dist
+apps/ui/dist-extension
+*.log
+.DS_Store
