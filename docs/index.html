@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CueCard AI — Autonomous Video-to-Action Engine Powered by Gemini</title>
+    <meta
+      name="description"
+      content="Turn passive YouTube videos into verified Travel Routes, Kitchen Quick-Commerce Carts (Zepto, Blinkit, Swiggy), and Fact-Check Receipts."
+    />
+    <meta property="og:title" content="CueCard AI — Video-to-Action Engine" />
+    <meta
+      property="og:description"
+      content="Autonomous Video-to-Action Engine powered by Gemini 3.8 Flash. Chrome MV3 Side Panel, YouTube In-Page Drawer & Android/iOS PWA."
+    />
+    <meta property="og:image" content="./assets/cuecard-thumbnail-16x9.png" />
+    <link rel="icon" type="image/png" href="./assets/cuecard-card-square.png" />
+    <style>
+      :root {
+        --bg: #070b14;
+        --panel: #0b1120;
+        --card: #0f172a;
+        --border: rgba(148, 163, 184, 0.18);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --emerald: #34d399;
+        --amber: #fbbf24;
+        --indigo: #818cf8;
+        --sky: #38bdf8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.14), transparent 36%),
+          radial-gradient(circle at 85% 18%, rgba(52, 211, 153, 0.12), transparent 34%),
+          radial-gradient(circle at 50% 85%, rgba(129, 140, 248, 0.12), transparent 40%),
+          var(--bg);
+        line-height: 1.55;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .container {
+        width: 100%;
+        max-width: 1140px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      /* Navbar */
+      .nav {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        backdrop-filter: blur(14px);
+        background: rgba(7, 11, 20, 0.82);
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        gap: 16px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        font-size: 16px;
+        letter-spacing: -0.02em;
+      }
+      .brand img {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .nav-links a:hover {
+        color: #fff;
+      }
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: rgba(15, 23, 42, 0.9);
+        color: var(--text);
+        transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+        border-color: rgba(56, 189, 248, 0.5);
+      }
+      .btn-primary {
+        background: linear-gradient(90deg, #34d399, #38bdf8);
+        color: #070b14;
+        border-color: transparent;
+        font-weight: 700;
+      }
+      .btn-primary:hover {
+        filter: brightness(1.06);
+      }
+      /* Hero */
+      .hero {
+        padding: 64px 0 48px;
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        gap: 44px;
+        align-items: center;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 9999px;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        background: rgba(15, 23, 42, 0.85);
+        color: #7dd3fc;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 18px 0 14px;
+        font-size: clamp(36px, 4.8vw, 54px);
+        line-height: 1.06;
+        letter-spacing: -0.03em;
+        font-weight: 850;
+      }
+      .gradient-text {
+        background: linear-gradient(90deg, #34d399 0%, #38bdf8 50%, #818cf8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .lead {
+        font-size: 17px;
+        color: #cbd5e1;
+        margin: 0 0 26px;
+        max-width: 540px;
+      }
+      .hero-cta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .hero-meta {
+        margin-top: 22px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .hero-visual {
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+        background: var(--panel);
+      }
+      .hero-visual img {
+        width: 100%;
+        display: block;
+      }
+      /* Sections */
+      section {
+        padding: 56px 0;
+      }
+      .section-head {
+        margin-bottom: 28px;
+      }
+      .section-tag {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--sky);
+      }
+      h2 {
+        margin: 8px 0 8px;
+        font-size: clamp(26px, 3vw, 34px);
+        letter-spacing: -0.02em;
+      }
+      .section-sub {
+        color: var(--muted);
+        margin: 0;
+        max-width: 680px;
+      }
+      /* Interactive Playground */
+      .playground {
+        display: grid;
+        grid-template-columns: 1fr 400px;
+        gap: 28px;
+        align-items: start;
+      }
+      .story-box {
+        border-radius: 22px;
+        border: 1px solid var(--border);
+        background: rgba(11, 17, 32, 0.85);
+        padding: 24px;
+      }
+      .lens-list {
+        display: grid;
+        gap: 14px;
+        margin-top: 18px;
+      }
+      .lens-item {
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        background: rgba(15, 23, 42, 0.82);
+        padding: 16px;
+      }
+      .lens-item h3 {
+        margin: 0 0 6px;
+        font-size: 15px;
+      }
+      .lens-item p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      /* 380px Interactive Demo Panel */
+      .demo-panel {
+        width: 100%;
+        max-width: 400px;
+        border-radius: 22px;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        background: var(--panel);
+        overflow: hidden;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      }
+      .demo-header {
+        padding: 12px 14px;
+        background: rgba(2, 6, 23, 0.9);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .demo-badge {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(52, 211, 153, 0.4);
+        background: rgba(52, 211, 153, 0.14);
+        color: #6ee7b7;
+      }
+      .ask-box {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(2, 6, 23, 0.65);
+      }
+      .ask-row {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        border-radius: 999px;
+        border: 1px solid rgba(71, 85, 105, 0.7);
+        background: var(--card);
+        padding: 6px 10px;
+      }
+      .ask-row input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font-size: 12px;
+        outline: none;
+      }
+      .ask-row button {
+        border: 0;
+        border-radius: 999px;
+        background: var(--sky);
+        color: #070b14;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 10px;
+        cursor: pointer;
+      }
+      .ask-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .chip-btn {
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: #cbd5e1;
+        font-size: 10px;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 4px 9px;
+        cursor: pointer;
+      }
+      .chip-btn:hover {
+        border-color: var(--sky);
+        color: #fff;
+      }
+      .ask-answer {
+        margin-top: 8px;
+        border-radius: 12px;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        background: rgba(15, 23, 42, 0.95);
+        padding: 10px;
+        font-size: 12px;
+        color: #e2e8f0;
+        display: none;
+      }
+      .ask-answer.visible {
+        display: block;
+      }
+      .deck {
+        padding: 12px;
+        display: grid;
+        gap: 12px;
+      }
+      /* 3D Flip Card */
+      .flip-wrap {
+        perspective: 1100px;
+      }
+      .flip-inner {
+        display: grid;
+        transform-style: preserve-3d;
+        transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .flip-wrap.flipped .flip-inner {
+        transform: rotateY(180deg);
+      }
+      .face {
+        grid-area: 1 / 1;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        border-radius: 16px;
+        padding: 13px;
+        background: rgba(15, 23, 42, 0.92);
+      }
+      .flip-wrap.flipped .face-front {
+        pointer-events: none;
+        max-height: 155px;
+        overflow: hidden;
+      }
+      .flip-wrap:not(.flipped) .face-back {
+        pointer-events: none;
+        max-height: 155px;
+        overflow: hidden;
+      }
+      .face-back {
+        transform: rotateY(180deg);
+      }
+      .face.travel {
+        border: 1px solid rgba(52, 211, 153, 0.45);
+      }
+      .face.kitchen {
+        border: 1px solid rgba(251, 191, 36, 0.45);
+      }
+      .face.receipt {
+        border: 1px solid rgba(129, 140, 248, 0.45);
+      }
+      .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .card-body {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .emoji-tile {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        background: rgba(2, 6, 23, 0.65);
+        border: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .card-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #f8fafc;
+      }
+      .card-sub {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .card-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+        padding-top: 9px;
+        border-top: 1px solid rgba(30, 41, 59, 0.9);
+      }
+      .mini-btn {
+        border: 1px solid var(--border);
+        background: #020617;
+        color: #e2e8f0;
+        border-radius: 8px;
+        padding: 5px 9px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .mini-btn:hover {
+        border-color: var(--sky);
+      }
+      .qc-row {
+        display: flex;
+        gap: 6px;
+        margin-top: 9px;
+        flex-wrap: wrap;
+      }
+      .qc-pill {
+        border-radius: 8px;
+        padding: 4px 8px;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1px solid transparent;
+      }
+      .qc-zepto {
+        background: rgba(168, 85, 247, 0.18);
+        border-color: rgba(168, 85, 247, 0.45);
+        color: #e9d5ff;
+      }
+      .qc-blinkit {
+        background: rgba(234, 179, 8, 0.18);
+        border-color: rgba(234, 179, 8, 0.45);
+        color: #fef08a;
+      }
+      .qc-swiggy {
+        background: rgba(249, 115, 22, 0.18);
+        border-color: rgba(249, 115, 22, 0.45);
+        color: #fed7aa;
+      }
+      .ing-list {
+        margin-top: 8px;
+        display: grid;
+        gap: 5px;
+      }
+      .ing-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: rgba(2, 6, 23, 0.72);
+        border-radius: 8px;
+        padding: 6px 8px;
+        font-size: 11px;
+      }
+      .ing-item a {
+        color: var(--amber);
+        font-weight: 700;
+        font-size: 10px;
+      }
+      /* Architecture Grid */
+      .arch-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+      }
+      .arch-card {
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        background: rgba(11, 17, 32, 0.88);
+        padding: 18px;
+      }
+      .arch-num {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--sky);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .arch-card h3 {
+        margin: 8px 0;
+        font-size: 16px;
+      }
+      .arch-card p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      /* Install Box */
+      .install-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+      .step-box {
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        background: rgba(15, 23, 42, 0.78);
+        padding: 20px;
+      }
+      .step-box code {
+        display: inline-block;
+        margin-top: 6px;
+        padding: 3px 7px;
+        border-radius: 6px;
+        background: #020617;
+        color: #7dd3fc;
+        font-size: 12px;
+      }
+      footer {
+        border-top: 1px solid var(--border);
+        padding: 28px 0 42px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .foot-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      @media (max-width: 960px) {
+        .hero,
+        .playground {
+          grid-template-columns: 1fr;
+        }
+        .arch-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .install-grid {
+          grid-template-columns: 1fr;
+        }
+        .nav-links {
+          display: none;
+        }
+      }
+      @media (max-width: 560px) {
+        .arch-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="container nav-inner">
+        <a href="#" class="brand">
+          <img src="./assets/cuecard-card-square.png" alt="CueCard AI icon" />
+          <span>CueCard AI</span>
+        </a>
+        <nav class="nav-links">
+          <a href="#demo">Interactive Demo</a>
+          <a href="#gemini">How Gemini Powers It</a>
+          <a href="#extension">Chrome Extension</a>
+          <a href="./ARCHITECTURE.md">Architecture Docs</a>
+        </nav>
+        <div class="nav-actions">
+          <a class="btn" href="https://github.com/rajesh-gsn/cuecard-ai" target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+          <a class="btn btn-primary" href="./downloads/cuecard-sidepanel-mv3.zip" download>
+            Download MV3 (.zip)
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Hero -->
+      <section class="hero">
+        <div>
+          <span class="eyebrow">✦ Powered by Gemini 3.8 Flash</span>
+          <h1>Turn Passive Video into <span class="gradient-text">Verified Real-World Action</span></h1>
+          <p class="lead">
+            CueCard AI docks inside YouTube as a Chrome Side Panel, in-page ✦ Ask CueCard drawer, and Android/iOS PWA—converting videos into 3D-flippable Travel routes, Zepto/Blinkit/Swiggy grocery carts, and grounded fact-check receipts.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#demo">Try 3D Flip Cue Cards</a>
+            <a class="btn" href="./downloads/cuecard-sidepanel-mv3.zip" download>
+              Download Chrome Extension (.zip)
+            </a>
+            <a class="btn" href="https://github.com/rajesh-gsn/cuecard-ai" target="_blank" rel="noreferrer">
+              View Source (MIT)
+            </a>
+          </div>
+          <div class="hero-meta">
+            <span>✓ Zero-redirect YouTube sync</span>
+            <span>✓ Places Hype Filter</span>
+            <span>✓ &lt;10ms Video-ID Cache</span>
+            <span>✓ Scale-to-Zero Cloud Run</span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <img
+            src="./assets/cuecard-thumbnail-16x9.png"
+            alt="CueCard AI Chrome Side Panel and YouTube integration preview"
+          />
+        </div>
+      </section>
+
+      <!-- Interactive Playground -->
+      <section id="demo">
+        <div class="section-head">
+          <div class="section-tag">Live Interactive Preview</div>
+          <h2>Flip Any Cue Card &amp; Try Ask CueCard</h2>
+          <p class="section-sub">
+            Click <strong>Flip</strong> on any card below to inspect convertible Zepto/Blinkit/Swiggy carts, Uber/Maps ride links, Hype Filter lockouts, and verified citations.
+          </p>
+        </div>
+
+        <div class="playground">
+          <div class="story-box">
+            <h3 style="margin-top: 0">One Video. Three Convertible Lenses.</h3>
+            <p style="color: var(--muted); font-size: 14px; margin-top: 6px">
+              Stop pausing videos to copy recipes across tabs or driving to hyped cafés that closed months ago.
+            </p>
+            <div class="lens-list">
+              <div class="lens-item" style="border-color: rgba(52, 211, 153, 0.35)">
+                <h3 style="color: #6ee7b7">🥞 Travel Lens + Reality-Check Hype Filter</h3>
+                <p>
+                  Verifies open hours and coordinates via Google Places. Converts open stops into Google Maps routes, Uber rides, and Swiggy Dineout links—while locking out permanently closed venues.
+                </p>
+              </div>
+              <div class="lens-item" style="border-color: rgba(251, 191, 36, 0.35)">
+                <h3 style="color: #fde68a">🌶️ Kitchen Lens + Quick-Commerce Carts</h3>
+                <p>
+                  Normalizes ingredients and quantities from video summaries &amp; on-screen text, builds a live step countdown timer, and stages 1-click search carts for <strong>Zepto</strong>, <strong>Blinkit</strong>, and <strong>Swiggy Instamart</strong>.
+                </p>
+              </div>
+              <div class="lens-item" style="border-color: rgba(129, 140, 248, 0.35)">
+                <h3 style="color: #c7d2fe">💳 Fact-Check Receipts</h3>
+                <p>
+                  Cross-checks financial, technical, and health claims via Google Search grounding—stamping each card <strong>Verified</strong>, <strong>Nuanced</strong>, or <strong>Disputed</strong> with clickable citations.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 380px Interactive Demo Panel -->
+          <div class="demo-panel" aria-label="Interactive CueCard AI Side Panel Preview">
+            <div class="demo-header">
+              <strong style="font-size: 13px">✦ CueCard AI • Bengaluru Trail</strong>
+              <span class="demo-badge">Interactive Preview</span>
+            </div>
+
+            <div class="ask-box">
+              <form id="ask-form" class="ask-row">
+                <input id="ask-input" type="text" placeholder="Ask CueCard about this video…" />
+                <button type="submit">Ask</button>
+              </form>
+              <div class="ask-chips">
+                <button type="button" class="chip-btn" data-q="What's open?">What's open?</button>
+                <button type="button" class="chip-btn" data-q="Ingredients?">Ingredients?</button>
+                <button type="button" class="chip-btn" data-q="Fact checks?">Fact checks?</button>
+              </div>
+              <div id="ask-answer" class="ask-answer"></div>
+            </div>
+
+            <div class="deck">
+              <!-- Travel Card -->
+              <div class="flip-wrap" data-card="travel">
+                <div class="flip-inner">
+                  <div class="face face-front travel">
+                    <div class="card-head" style="color: #6ee7b7">
+                      <span>📍 TRAVEL • 04:12 • #1</span>
+                      <span>Open Now</span>
+                    </div>
+                    <div class="card-body">
+                      <div class="emoji-tile">🥞</div>
+                      <div>
+                        <div class="card-title">MTR 1924 (Lalbagh)</div>
+                        <div class="card-sub">★ 4.5 • 12 min drive • Verified open</div>
+                      </div>
+                    </div>
+                    <div class="card-foot">
+                      <span style="font-size: 11px; color: #6ee7b7">14 Lalbagh Rd</span>
+                      <button type="button" class="mini-btn flip-toggle">Flip Ride / Map ↻</button>
+                    </div>
+                  </div>
+                  <div class="face face-back travel">
+                    <div class="card-head" style="color: #6ee7b7">
+                      <span>🥞 Stop #1 Actions</span>
+                      <button type="button" class="mini-btn flip-toggle">Front ↻</button>
+                    </div>
+                    <div class="card-sub" style="margin-top: 8px; color: #e2e8f0">
+                      Mavalli Tiffin Rooms (MTR), Lalbagh Rd, Bengaluru
+                    </div>
+                    <div class="qc-row">
+                      <a class="mini-btn" href="https://www.google.com/maps/search/?api=1&query=12.9552,77.5855" target="_blank" rel="noreferrer">Maps ↗</a>
+                      <a class="mini-btn" href="https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=12.9552&dropoff[longitude]=77.5855" target="_blank" rel="noreferrer">Uber Ride ↗</a>
+                      <a class="mini-btn" href="https://www.swiggy.com/search?query=Mavalli+Tiffin+Rooms+MTR" target="_blank" rel="noreferrer">Swiggy Dineout ↗</a>
+                    </div>
+                    <div class="card-foot">
+                      <span style="font-size: 10px; color: #fca5a5">🚫 Closed stops auto-lock Uber/Dineout</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Kitchen Card -->
+              <div class="flip-wrap" data-card="kitchen">
+                <div class="flip-inner">
+                  <div class="face face-front kitchen">
+                    <div class="card-head" style="color: #fde68a">
+                      <span>🍳 KITCHEN • 07:45</span>
+                      <button type="button" id="demo-timer" class="mini-btn" style="color: #fde68a">⏱ 08:00</button>
+                    </div>
+                    <div class="card-body">
+                      <div class="emoji-tile">🌶️</div>
+                      <div>
+                        <div class="card-title">Kundapur Ghee Roast</div>
+                        <div class="card-sub">3 servings • Click provider to stage cart</div>
+                      </div>
+                    </div>
+                    <div class="qc-row">
+                      <button type="button" class="qc-pill qc-zepto" data-provider="zepto">Zepto</button>
+                      <button type="button" class="qc-pill qc-blinkit" data-provider="blinkit">Blinkit</button>
+                      <button type="button" class="qc-pill qc-swiggy" data-provider="swiggy">Swiggy</button>
+                    </div>
+                    <div class="card-foot">
+                      <span style="font-size: 11px; color: #fde68a">Tap timer to start</span>
+                      <button type="button" class="mini-btn flip-toggle">Flip Cart ↻</button>
+                    </div>
+                  </div>
+                  <div class="face face-back kitchen">
+                    <div class="card-head" style="color: #fde68a">
+                      <span id="cart-provider-title">🛒 Zepto Basket</span>
+                      <button type="button" class="mini-btn flip-toggle">Front ↻</button>
+                    </div>
+                    <div id="demo-ingredients" class="ing-list"></div>
+                    <div class="card-foot">
+                      <span style="font-size: 10px; color: var(--muted)">Click Add ↗ to open provider search</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Receipt Card -->
+              <div class="flip-wrap" data-card="receipt">
+                <div class="flip-inner">
+                  <div class="face face-front receipt">
+                    <div class="card-head" style="color: #c7d2fe">
+                      <span>🧾 RECEIPT • 11:20</span>
+                      <span style="color: #6ee7b7">✓ Verified</span>
+                    </div>
+                    <div class="card-body">
+                      <div class="emoji-tile">💳</div>
+                      <div>
+                        <div class="card-title">UPI Lite ₹1,000 Offline Limit</div>
+                        <div class="card-sub">RBI raised per-txn cap from ₹500 to ₹1,000</div>
+                      </div>
+                    </div>
+                    <div class="card-foot">
+                      <span style="font-size: 11px; color: #c7d2fe">RBI / NPCI</span>
+                      <button type="button" class="mini-btn flip-toggle">Flip Proof ↻</button>
+                    </div>
+                  </div>
+                  <div class="face face-back receipt">
+                    <div class="card-head" style="color: #c7d2fe">
+                      <span>💳 Official Citation</span>
+                      <button type="button" class="mini-btn flip-toggle">Front ↻</button>
+                    </div>
+                    <p style="font-size: 11px; color: #cbd5e1; margin: 8px 0">
+                      “UPI Lite supports ₹1,000 per offline transaction with a ₹5,000 wallet cap.”
+                    </p>
+                    <div class="card-foot">
+                      <a class="mini-btn" href="https://www.rbi.org.in/" target="_blank" rel="noreferrer">RBI Circular ↗</a>
+                      <a class="mini-btn" href="https://www.npci.org.in/" target="_blank" rel="noreferrer">NPCI Docs ↗</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How Gemini Powers It -->
+      <section id="gemini">
+        <div class="section-head">
+          <div class="section-tag">Architecture</div>
+          <h2>How Gemini Powers CueCard AI</h2>
+        </div>
+        <div class="arch-grid">
+          <div class="arch-card">
+            <div class="arch-num">01 • Summary-First</div>
+            <h3>Gemini 3.8 Flash Pipeline</h3>
+            <p>
+              Ingests YouTube video frames &amp; audio at <code>MEDIA_RESOLUTION_LOW</code> with <code>LOW</code> thinking to produce a timestamped summary, then builds typed Cue Cards—with on-demand Deep Video OCR.
+            </p>
+          </div>
+          <div class="arch-card">
+            <div class="arch-num">02 • Verification</div>
+            <h3>Reality-Check Gate</h3>
+            <p>
+              Verifies physical venues via Google Places (locking out Uber/Swiggy booking when a spot is <code>CLOSED</code>) and grounds claims via Google Search grounding.
+            </p>
+          </div>
+          <div class="arch-card">
+            <div class="arch-num">03 • Hybrid MCP</div>
+            <h3>Convertible Dispatch</h3>
+            <p>
+              Ask CueCard answers follow-ups from summary + cards, while 1-click MCP dispatch stages Zepto/Blinkit/Swiggy carts, GeoJSON routes, checklists, and <code>.ics</code> schedules.
+            </p>
+          </div>
+          <div class="arch-card">
+            <div class="arch-num">04 • Cross-Platform</div>
+            <h3>380px Unified UI</h3>
+            <p>
+              One React/TypeScript codebase powers the Chrome MV3 Side Panel, YouTube in-page ✦ Ask CueCard drawer, and Android/iOS PWA backed by a &lt;10ms Video-ID cache on Cloud Run.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Extension Install Guide -->
+      <section id="extension">
+        <div class="section-head">
+          <div class="section-tag">Chrome Manifest V3</div>
+          <h2>Install the Side Panel Extension in 30 Seconds</h2>
+        </div>
+        <div class="install-grid">
+          <div class="step-box">
+            <strong>1. Download &amp; Unzip</strong>
+            <p style="font-size: 13px; color: var(--muted)">
+              Grab the pre-built Chrome MV3 bundle and unzip it anywhere on your machine.
+            </p>
+            <a class="btn btn-primary" style="margin-top: 8px" href="./downloads/cuecard-sidepanel-mv3.zip" download>
+              Download .zip
+            </a>
+          </div>
+          <div class="step-box">
+            <strong>2. Load Unpacked in Chrome</strong>
+            <p style="font-size: 13px; color: var(--muted)">
+              Open <code>chrome://extensions</code>, toggle <strong>Developer mode</strong> ON, click <strong>Load unpacked</strong>, and select the unzipped folder.
+            </p>
+          </div>
+          <div class="step-box">
+            <strong>3. Open YouTube &amp; Click ✦ Ask CueCard</strong>
+            <p style="font-size: 13px; color: var(--muted)">
+              Visit any <code>youtube.com/watch</code> video and click the floating <strong>✦ Ask CueCard</strong> pill or toolbar icon.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container foot-inner">
+        <span>CueCard AI • Built by Rajesh GSN for Gemini4 / Kaggle</span>
+        <div style="display: flex; gap: 16px">
+          <a href="https://github.com/rajesh-gsn/cuecard-ai" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/rajesh-gsn/cuecard-ai/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT License</a>
+          <a href="./ARCHITECTURE.md">Architecture Diagrams</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

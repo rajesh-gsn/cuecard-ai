@@ -8,7 +8,7 @@
     "icons": "node scripts/generate-icons.mjs",
     "build": "node scripts/generate-icons.mjs && vite build",
     "build:extension": "node scripts/generate-icons.mjs && vite build --mode extension",
-    "pack:extension": "npm run build:extension && mkdir -p ../../dist && rm -f ../../dist/cuecard-sidepanel-mv3.zip && (cd dist-extension && zip -r ../../../dist/cuecard-sidepanel-mv3.zip .)",
+    "pack:extension": "npm run build:extension && mkdir -p ../../dist ../../docs/downloads && rm -f ../../dist/cuecard-sidepanel-mv3.zip && (cd dist-extension && zip -r ../../../dist/cuecard-sidepanel-mv3.zip .) && cp ../../dist/cuecard-sidepanel-mv3.zip ../../docs/downloads/cuecard-sidepanel-mv3.zip",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
