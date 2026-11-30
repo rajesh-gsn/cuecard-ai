@@ -113,3 +113,5 @@ gcloud run deploy cuecard-api \
 ```
 
 *(For production, store `GEMINI_API_KEY` in Secret Manager and replace it in `--set-env-vars` with `--set-secrets "GEMINI_API_KEY=GEMINI_API_KEY:latest"`.)*
+
+## Cloud Run URL  https://cuecard-api-948023159186.asia-south1.run.app
