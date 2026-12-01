@@ -5,9 +5,30 @@
   let iframeEl = null;
   let pillBtn = null;
   let drawerEl = null;
+  let syncScheduled = false;
 
   function isWatchLikePage(url) {
-    return /youtube\.com\/(?:watch|shorts)/i.test(url);
+    return /youtube\.com\/(?:watch|shorts|live)/i.test(url);
+  }
+
+  function hasValidExtensionContext() {
+    try {
+      return Boolean(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id);
+    } catch {
+      return false;
+    }
+  }
+
+  function safeRuntimeSendMessage(payload) {
+    if (!hasValidExtensionContext()) return;
+    try {
+      const maybePromise = chrome.runtime.sendMessage(payload);
+      if (maybePromise && typeof maybePromise.catch === 'function') {
+        maybePromise.catch(() => {});
+      }
+    } catch {
+      // Ignore invalidated extension context after extension reload
+    }
   }
 
   function postToInPageIframe(payload) {
@@ -16,55 +37,94 @@
     }
   }
 
-  function mountInPageUI() {
-    if (document.getElementById('cuecard-inpage-host')) {
-      if (pillBtn) {
-        pillBtn.style.display = isWatchLikePage(window.location.href) ? 'inline-flex' : 'none';
-      }
+  function updatePillVisibility() {
+    if (!pillBtn) return;
+    const shouldShow = !drawerOpen && isWatchLikePage(window.location.href);
+    pillBtn.style.display = shouldShow ? 'inline-flex' : 'none';
+  }
+
+  function setDrawerOpen(nextOpen) {
+    if (!drawerEl || !pillBtn || !iframeEl) return;
+
+    if (nextOpen && !hasValidExtensionContext()) {
+      const label = pillBtn.querySelector('span');
+      if (label) label.textContent = 'Refresh tab for CueCard';
       return;
     }
 
+    drawerOpen = nextOpen;
+    if (drawerOpen) {
+      const targetSrc = chrome.runtime.getURL(
+        `index.html?mode=inpage&url=${encodeURIComponent(window.location.href)}`,
+      );
+      if (!iframeEl.src) {
+        iframeEl.src = targetSrc;
+      } else {
+        postToInPageIframe({ type: 'YOUTUBE_VIDEO_CHANGED', url: window.location.href });
+      }
+      drawerEl.classList.add('open');
+      drawerEl.style.display = 'block';
+    } else {
+      drawerEl.classList.remove('open');
+      drawerEl.style.display = 'none';
+    }
+    updatePillVisibility();
+  }
+
+  function mountInPageUI() {
+    const existing = document.getElementById('cuecard-inpage-host');
+    if (existing) {
+      updatePillVisibility();
+      return;
+    }
+
+    const parent = document.body || document.documentElement;
+    if (!parent) return;
+
     const host = document.createElement('div');
     host.id = 'cuecard-inpage-host';
+    host.style.cssText = 'position:fixed;top:0;right:0;z-index:2147483647;pointer-events:none;';
     const shadow = host.attachShadow({ mode: 'open' });
 
     const style = document.createElement('style');
     style.textContent = `
       .cc-pill {
         position: fixed;
-        top: 66px;
-        right: 18px;
-        z-index: 2147483640;
+        top: 68px;
+        right: 20px;
+        z-index: 2147483647;
+        pointer-events: auto;
         display: inline-flex;
         align-items: center;
         gap: 7px;
-        padding: 7px 14px;
+        padding: 8px 14px;
         border-radius: 9999px;
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        background: rgba(241, 245, 249, 0.94);
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        background: rgba(248, 250, 252, 0.96);
         color: #0f172a;
         font: 600 13px/1 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
         cursor: pointer;
         backdrop-filter: blur(10px);
         transition: transform 0.15s ease, box-shadow 0.15s ease;
       }
       .cc-pill:hover {
         transform: translateY(-1px);
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
       }
       .cc-drawer {
         position: fixed;
-        top: 56px;
+        top: 60px;
         right: 12px;
         width: 388px;
-        height: calc(100vh - 70px);
-        z-index: 2147483645;
+        height: min(760px, calc(100vh - 76px));
+        z-index: 2147483647;
+        pointer-events: auto;
         border-radius: 16px;
         overflow: hidden;
-        border: 1px solid rgba(56, 189, 248, 0.35);
+        border: 1px solid rgba(56, 189, 248, 0.45);
         background: #0b1120;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
         display: none;
       }
       .cc-drawer.open {
@@ -82,7 +142,6 @@
     pillBtn = document.createElement('button');
     pillBtn.type = 'button';
     pillBtn.className = 'cc-pill';
-    pillBtn.style.display = isWatchLikePage(window.location.href) ? 'inline-flex' : 'none';
     pillBtn.innerHTML = `
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
         <defs>
@@ -104,50 +163,31 @@
     iframeEl = document.createElement('iframe');
     iframeEl.className = 'cc-frame';
     iframeEl.title = 'CueCard AI Side Panel';
+    iframeEl.allow = 'clipboard-write';
 
     drawerEl.appendChild(iframeEl);
     shadow.appendChild(style);
     shadow.appendChild(pillBtn);
     shadow.appendChild(drawerEl);
-    document.documentElement.appendChild(host);
+    parent.appendChild(host);
 
-    pillBtn.addEventListener('click', () => {
+    updatePillVisibility();
+
+    pillBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
       setDrawerOpen(!drawerOpen);
     });
   }
 
-  function setDrawerOpen(nextOpen) {
-    drawerOpen = nextOpen;
-    if (!drawerEl || !pillBtn || !iframeEl) return;
-    if (drawerOpen) {
-      const targetSrc = chrome.runtime.getURL(
-        `index.html?mode=inpage&url=${encodeURIComponent(window.location.href)}`,
-      );
-      if (!iframeEl.src) {
-        iframeEl.src = targetSrc;
-      } else {
-        postToInPageIframe({ type: 'YOUTUBE_VIDEO_CHANGED', url: window.location.href });
-      }
-      drawerEl.classList.add('open');
-      pillBtn.style.display = 'none';
-    } else {
-      drawerEl.classList.remove('open');
-      pillBtn.style.display = isWatchLikePage(window.location.href) ? 'inline-flex' : 'none';
-    }
-  }
-
   function emitVideoChanged() {
-    if (pillBtn && !drawerOpen) {
-      pillBtn.style.display = isWatchLikePage(window.location.href) ? 'inline-flex' : 'none';
-    }
+    updatePillVisibility();
     if (window.location.href === lastUrl) return;
     lastUrl = window.location.href;
-    chrome.runtime
-      .sendMessage({
-        type: 'YOUTUBE_VIDEO_CHANGED',
-        url: lastUrl,
-      })
-      .catch(() => {});
+    safeRuntimeSendMessage({
+      type: 'YOUTUBE_VIDEO_CHANGED',
+      url: lastUrl,
+    });
     postToInPageIframe({ type: 'YOUTUBE_VIDEO_CHANGED', url: lastUrl });
   }
 
@@ -162,7 +202,7 @@
         seconds: Math.floor(video.currentTime),
         url: window.location.href,
       };
-      chrome.runtime.sendMessage(payload).catch(() => {});
+      safeRuntimeSendMessage(payload);
       postToInPageIframe(payload);
     });
   }
@@ -188,41 +228,47 @@
     }
   });
 
-  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (!message || typeof message !== 'object') return;
-    const video = document.querySelector('video');
+  if (hasValidExtensionContext()) {
+    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (!message || typeof message !== 'object') return;
+      const video = document.querySelector('video');
 
-    if (message.type === 'CUECARD_SEEK' && typeof message.seconds === 'number') {
-      const ok = seekVideo(message.seconds);
-      sendResponse({ ok, seconds: message.seconds });
-      return;
-    }
+      if (message.type === 'CUECARD_SEEK' && typeof message.seconds === 'number') {
+        const ok = seekVideo(message.seconds);
+        sendResponse({ ok, seconds: message.seconds });
+        return;
+      }
 
-    if (message.type === 'CUECARD_GET_STATE') {
-      sendResponse({
-        url: window.location.href,
-        seconds: video ? Math.floor(video.currentTime) : 0,
-      });
-    }
-  });
+      if (message.type === 'CUECARD_GET_STATE') {
+        sendResponse({
+          url: window.location.href,
+          seconds: video ? Math.floor(video.currentTime) : 0,
+        });
+      }
+    });
+  }
 
-  window.addEventListener('yt-navigate-finish', () => {
-    mountInPageUI();
-    emitVideoChanged();
-    bindVideoElement();
-  });
-  window.addEventListener('popstate', () => {
-    mountInPageUI();
-    emitVideoChanged();
-    bindVideoElement();
-  });
+  function scheduleSync() {
+    if (syncScheduled) return;
+    syncScheduled = true;
+    window.setTimeout(() => {
+      syncScheduled = false;
+      mountInPageUI();
+      emitVideoChanged();
+      bindVideoElement();
+    }, 250);
+  }
+
+  window.addEventListener('yt-navigate-finish', scheduleSync);
+  window.addEventListener('popstate', scheduleSync);
 
   mountInPageUI();
   bindVideoElement();
-  const observer = new MutationObserver(() => {
-    mountInPageUI();
-    emitVideoChanged();
-    bindVideoElement();
-  });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+
+  const observer = new MutationObserver(scheduleSync);
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+  } else {
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  }
 })();
