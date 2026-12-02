@@ -11,6 +11,26 @@ export interface AppConfig {
   hasGeminiKey: boolean;
   hasMapsKey: boolean;
   effectiveMode: 'demo' | 'live';
+  billing: BillingConfig;
+}
+
+export interface BillingConfig {
+  /** When false (default) nothing is gated, so local dev and demos stay open. */
+  enabled: boolean;
+  /** Flat price of one sponsorship. */
+  priceInr: number;
+  /** Two-minute stretches one sponsorship pays for (shared by everyone watching that video). */
+  maxWindows: number;
+  razorpayKeyId: string;
+  razorpayKeySecret: string;
+  razorpayWebhookSecret: string;
+  /** 'memory' (tests), 'file' (local dev) or 'firestore' (Cloud Run). */
+  store: 'memory' | 'file' | 'firestore';
+}
+
+function positiveNumber(raw: string | undefined, fallback: number): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
 export function loadConfig(): AppConfig {
@@ -57,6 +77,15 @@ export function loadConfig(): AppConfig {
     geminiModel: (process.env.GEMINI_MODEL ?? 'gemini-3.8-flash').trim(),
     googleMapsApiKey,
     cacheDir: (process.env.CACHE_DIR ?? '.cache/timelines').trim(),
+    billing: {
+      enabled: (process.env.BILLING_ENABLED ?? '').trim().toLowerCase() === 'true',
+      priceInr: positiveNumber(process.env.PRICE_INR, 10),
+      maxWindows: positiveNumber(process.env.MAX_WINDOWS, 30),
+      razorpayKeyId: (process.env.RAZORPAY_KEY_ID ?? '').trim(),
+      razorpayKeySecret: (process.env.RAZORPAY_KEY_SECRET ?? '').trim(),
+      razorpayWebhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET ?? '').trim(),
+      store: process.env.BILLING_STORE === 'firestore' ? 'firestore' : 'file',
+    },
     hasGeminiKey,
     hasMapsKey,
     effectiveMode,

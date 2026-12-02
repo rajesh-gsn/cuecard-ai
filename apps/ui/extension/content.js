@@ -223,6 +223,13 @@
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'CUECARD_SEEK' && typeof msg.seconds === 'number') {
       seekVideo(msg.seconds);
+    } else if (msg.type === 'CUECARD_GET_STATE') {
+      const video = document.querySelector('video');
+      postToInPageIframe({
+        type: 'CUECARD_STATE',
+        url: window.location.href,
+        seconds: video ? Math.floor(video.currentTime) : 0,
+      });
     } else if (msg.type === 'CUECARD_CLOSE_INPAGE') {
       setDrawerOpen(false);
     }

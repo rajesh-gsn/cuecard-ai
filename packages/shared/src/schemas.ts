@@ -92,6 +92,10 @@ export const CueTimelineSchema = z.object({
   latencyMs: z.number().nonnegative(),
   generatedAt: z.string(),
   fallbackReason: z.string().optional(),
+  /** Set when only a slice of the video was analyzed; card times stay absolute. */
+  window: z
+    .object({ startSec: z.number().nonnegative(), endSec: z.number().positive() })
+    .optional(),
   cards: z.array(CueCardSchema),
 });
 export type CueTimeline = z.infer<typeof CueTimelineSchema>;
@@ -100,6 +104,9 @@ export const AnalyzeRequestSchema = z.object({
   url: z.string().min(1),
   forceRefresh: z.boolean().optional().default(false),
   deepScan: z.boolean().optional().default(false),
+  /** Analyze only [startSec, startSec + windowSec] of the video (live mode). */
+  startSec: z.number().int().nonnegative().optional(),
+  windowSec: z.number().int().min(30).max(600).optional(),
 });
 export type AnalyzeRequest = z.infer<typeof AnalyzeRequestSchema>;
 

@@ -6,11 +6,12 @@ import {
 } from '@cuecard/shared';
 import { Check, ChefHat, Copy, ExternalLink, RotateCcw, RotateCw, ShoppingBag, Timer } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { FlippableCueCard } from './FlippableCueCard.js';
+import { PlayingCard } from './PlayingCard.js';
 
 interface KitchenCardViewProps {
   card: KitchenCard;
   isActive: boolean;
+  dealIndex?: number;
   onJump: (sec: number) => void;
 }
 
@@ -28,7 +29,7 @@ function formatCountdown(sec: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function KitchenCardView({ card, isActive, onJump }: KitchenCardViewProps) {
+export function KitchenCardView({ card, isActive, onJump, dealIndex }: KitchenCardViewProps) {
   const [flipped, setFlipped] = useState(false);
   const [provider, setProvider] = useState<QuickCommerceProvider>('zepto');
   const [backTab, setBackTab] = useState<'cart' | 'steps'>('cart');
@@ -79,9 +80,6 @@ export function KitchenCardView({ card, isActive, onJump }: KitchenCardViewProps
     setTimeout(() => setCopiedBasket(false), 1800);
   };
 
-  const borderClass = isActive
-    ? 'border-amber-400 bg-amber-950/30 shadow-[0_0_0_1px_rgba(251,191,36,0.4)]'
-    : 'border-amber-500/35 bg-slate-900/90 hover:border-amber-400/65';
 
   const timerChip =
     typeof card.timerSeconds === 'number' && card.timerSeconds > 0 ? (
@@ -338,5 +336,15 @@ export function KitchenCardView({ card, isActive, onJump }: KitchenCardViewProps
     </div>
   );
 
-  return <FlippableCueCard flipped={flipped} borderClass={borderClass} front={front} back={back} />;
+  return (
+    <PlayingCard
+      lens="kitchen"
+      rank={card.timestampLabel}
+      isActive={isActive}
+      flipped={flipped}
+      dealIndex={dealIndex}
+      front={front}
+      back={back}
+    />
+  );
 }

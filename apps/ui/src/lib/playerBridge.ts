@@ -9,7 +9,7 @@ declare global {
     chrome?: {
       tabs?: {
         query: (
-          queryInfo: { active: boolean; currentWindow: boolean },
+          queryInfo: { active: boolean; currentWindow?: boolean; lastFocusedWindow?: boolean },
           callback: (tabs: Array<{ id?: number; url?: string }>) => void,
         ) => void;
         sendMessage: (tabId: number, message: unknown, callback?: (response: unknown) => void) => void;
@@ -55,9 +55,62 @@ export function getActiveYouTubeTabUrl(): Promise<string | null> {
       resolve(null);
       return;
     }
-    tabs.query({ active: true, currentWindow: true }, (results) => {
+    tabs.query({ active: true, lastFocusedWindow: true }, (results) => {
       const url = results?.[0]?.url ?? null;
       resolve(url);
+    });
+  });
+}
+
+export interface HostVideoState {
+  url: string;
+  seconds: number;
+}
+
+/**
+ * Asks the YouTube tab (via its content script) for the current video URL and playhead.
+ * Resolves null when the active tab is not a YouTube video or the page isn't reachable.
+ */
+export function getHostVideoState(): Promise<HostVideoState | null> {
+  const isYouTube = (u?: string) => Boolean(u && /youtube\.com\/(?:watch|shorts|live)/i.test(u));
+
+  if (isInPageDrawer()) {
+    return new Promise((resolve) => {
+      const timer = window.setTimeout(() => {
+        window.removeEventListener('message', onMsg);
+        resolve(null);
+      }, 1500);
+      const onMsg = (event: MessageEvent) => {
+        if (event.source !== window.parent) return;
+        const msg = event.data as { type?: string; url?: string; seconds?: number } | null;
+        if (msg?.type !== 'CUECARD_STATE') return;
+        window.clearTimeout(timer);
+        window.removeEventListener('message', onMsg);
+        resolve(isYouTube(msg.url) ? { url: msg.url as string, seconds: msg.seconds ?? 0 } : null);
+      };
+      window.addEventListener('message', onMsg);
+      window.parent.postMessage({ type: 'CUECARD_GET_STATE' }, '*');
+    });
+  }
+
+  return new Promise((resolve) => {
+    const tabs = window.chrome?.tabs;
+    if (!tabs) {
+      resolve(null);
+      return;
+    }
+    tabs.query({ active: true, lastFocusedWindow: true }, (results) => {
+      const tab = results?.[0];
+      if (!tab?.id || !isYouTube(tab.url)) {
+        resolve(null);
+        return;
+      }
+      const tabUrl = tab.url as string;
+      tabs.sendMessage(tab.id, { type: 'CUECARD_GET_STATE' }, (response) => {
+        const r = response as { url?: string; seconds?: number } | undefined;
+        // Content script missing (tab opened before install) → still sync the URL, from 0:00.
+        resolve({ url: r?.url ?? tabUrl, seconds: r?.seconds ?? 0 });
+      });
     });
   });
 }
@@ -74,7 +127,7 @@ export function seekYouTubeHost(seconds: number): Promise<boolean> {
       resolve(false);
       return;
     }
-    tabs.query({ active: true, currentWindow: true }, (results) => {
+    tabs.query({ active: true, lastFocusedWindow: true }, (results) => {
       const tabId = results?.[0]?.id;
       if (!tabId) {
         resolve(false);
