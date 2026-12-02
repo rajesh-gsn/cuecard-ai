@@ -16,7 +16,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AskBar } from './components/AskBar.js';
 import { ExportDrawer } from './components/ExportDrawer.js';
 import { KitchenCardView } from './components/KitchenCardView.js';
-import { PinnedPlayer } from './components/PinnedPlayer.js';
 import { ReceiptCardView } from './components/ReceiptCardView.js';
 import { TravelCardView } from './components/TravelCardView.js';
 import {
@@ -272,14 +271,20 @@ export function App() {
   };
 
   return (
-    <div className="table-surface flex min-h-screen justify-center">
+    <div className="table-surface flex min-h-dvh justify-center">
       <div
-        className={`flex h-screen w-full flex-col ${
-          attachedToYouTube ? 'max-w-none' : 'max-w-[380px] border-x border-gold-dim/20 shadow-2xl'
+        className={`flex w-full flex-col ${
+          attachedToYouTube
+            ? 'h-screen max-w-none'
+            : 'min-h-dvh max-w-[380px] border-x border-gold-dim/20 shadow-2xl'
         }`}
       >
         {/* Table rail header */}
-        <header className="shrink-0 border-b border-gold-dim/30 bg-table-deep/90 px-3 py-2.5">
+        <header
+          className={`shrink-0 border-b border-gold-dim/30 bg-table-deep/90 px-3 py-2.5 ${
+            attachedToYouTube ? '' : 'sticky top-0 z-20 backdrop-blur'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <DeckLogo />
@@ -441,24 +446,6 @@ export function App() {
           </div>
         )}
 
-        {/* Pinned 35% Mobile/PWA Player (Hidden when docked next to YouTube) */}
-        {!attachedToYouTube && timeline && !paywall && (
-          <div className="shrink-0">
-            <PinnedPlayer
-              videoId={timeline.videoId}
-              videoTitle={timeline.videoTitle}
-              durationSec={timeline.durationSec}
-              currentSec={currentSec}
-              isPlaying={isPlaying}
-              cards={timeline.cards}
-              onSeek={(sec) => {
-                void handleJump(sec);
-              }}
-              onTogglePlay={() => setIsPlaying((p) => !p)}
-            />
-          </div>
-        )}
-
         {/* Ask CueCard conversational prompt bar */}
         {timeline && !paywall && <AskBar videoId={timeline.videoId} onJump={handleJump} />}
 
@@ -542,7 +529,9 @@ export function App() {
         </div>
 
         {/* Scrollable deck */}
-        <main className="flex-1 space-y-3.5 overflow-y-auto px-3 py-3.5">
+        <main
+          className={`flex-1 space-y-3.5 px-3 py-3.5 ${attachedToYouTube ? 'overflow-y-auto' : 'pb-10'}`}
+        >
           {error && (
             <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200">
               {error}
