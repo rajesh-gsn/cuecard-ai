@@ -6,7 +6,7 @@
   "permissions": ["sidePanel", "activeTab", "tabs"],
   "host_permissions": [
     "https://www.youtube.com/*",
-    "http://localhost:8787/*"
+    "https://cuecard-api-948023159186.asia-south1.run.app/*"
   ],
   "background": {
     "service_worker": "background.js"

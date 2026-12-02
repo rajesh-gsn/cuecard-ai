@@ -1,5 +1,22 @@
 @import "tailwindcss";
 
+/* ── Playing-card design system tokens ─────────────────────────────────────
+   Table  = dark navy chrome (header, filters, drawers)
+   Paper  = ivory card faces, with lens = suit and timestamp = rank           */
+@theme {
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --color-table: #0a1020;
+  --color-table-deep: #060a14;
+  --color-table-rail: #0f1830;
+  --color-paper: #fbf6e9;
+  --color-paper-edge: #d9cca8;
+  --color-gold: #e6c068;
+  --color-gold-dim: #b8963f;
+  --color-suit-spade: #1b2a4e;
+  --color-suit-heart: #b4232c;
+  --color-suit-diamond: #a8741a;
+}
+
 :root {
   color-scheme: dark;
 }
@@ -7,7 +24,18 @@
 body {
   margin: 0;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: #070b14;
+  background-color: var(--color-table-deep);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Felt-like table surface behind the deck */
+.table-surface {
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(40, 70, 120, 0.28), transparent 60%),
+    var(--color-table);
 }
 
 /* Subtle dark scrollbar tuned for the 380px side panel & mobile cue deck */
@@ -50,4 +78,171 @@ body {
 
 .cue-face-back {
   transform: rotateY(180deg);
+}
+
+
+/* ── Playing card ──────────────────────────────────────────────────────── */
+.pc-face {
+  --suit: var(--color-suit-spade);
+  position: relative;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 40%),
+    var(--color-paper);
+  border: 1px solid var(--color-paper-edge);
+  /* inner hairline gives the classic double-border card edge */
+  box-shadow:
+    inset 0 0 0 3px var(--color-paper),
+    inset 0 0 0 4px color-mix(in srgb, var(--suit) 28%, transparent),
+    0 6px 16px rgba(0, 0, 0, 0.45);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.pc-face.suit-spade { --suit: var(--color-suit-spade); }
+.pc-face.suit-heart { --suit: var(--color-suit-heart); }
+.pc-face.suit-diamond { --suit: var(--color-suit-diamond); }
+
+.pc-face:not(.cue-face-back):hover {
+  transform: translateY(-1px);
+}
+
+.pc-face.is-active {
+  box-shadow:
+    inset 0 0 0 3px var(--color-paper),
+    inset 0 0 0 4px var(--suit),
+    0 0 0 2px var(--color-gold),
+    0 10px 28px rgba(230, 192, 104, 0.28);
+}
+
+.pc-inner {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  padding: 12px 12px 12px 6px;
+  min-height: 100%;
+}
+
+.pc-rail {
+  position: relative;
+  min-height: 100%;
+}
+
+.pc-index {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  color: var(--suit);
+}
+
+.pc-index-mirrored {
+  top: auto;
+  bottom: 0;
+  transform: rotate(180deg);
+}
+
+.pc-rank {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.pc-pip {
+  margin-top: 2px;
+  font-size: 15px;
+}
+
+.pc-body {
+  min-width: 0;
+  padding-left: 4px;
+}
+
+/* Headings on cards use the display serif */
+.pc-paper h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Re-map the slate/accent palette inside a card so existing markup reads as ink on ivory. */
+.pc-paper {
+  --color-slate-50: #14141f;
+  --color-slate-100: #1c1c2b;
+  --color-slate-200: #2b2b3d;
+  --color-slate-300: #3d3d52;
+  --color-slate-400: #5b5b73;
+  --color-slate-500: #76768c;
+  --color-slate-600: #a39d8c;
+  --color-slate-700: #c9bd9c;
+  --color-slate-800: #ddd2b4;
+  --color-slate-900: #f1e8d0;
+  --color-slate-950: #ebe0c4;
+
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+  --color-emerald-950: #d7f0e2;
+  --color-sky-100: #0c4a6e;
+  --color-sky-200: #0c4a6e;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0284c7;
+  --color-sky-950: #d6eaf7;
+  --color-amber-200: #78350f;
+  --color-amber-300: #92400e;
+  --color-amber-400: #b45309;
+  --color-amber-950: #f7e6c4;
+  --color-rose-200: #881337;
+  --color-rose-300: #9f1239;
+  --color-rose-400: #be123c;
+  --color-rose-950: #f8dadd;
+  --color-indigo-200: #312e81;
+  --color-indigo-300: #3730a3;
+  --color-indigo-400: #4338ca;
+  --color-indigo-950: #dcdcf6;
+  --color-orange-200: #7c2d12;
+  --color-orange-300: #9a3412;
+  --color-purple-200: #581c87;
+  --color-purple-300: #6b21a8;
+  --color-yellow-200: #713f12;
+  --color-yellow-300: #854d0e;
+}
+
+/* Deal-in animation when a deck loads */
+@keyframes pc-deal {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) rotate(-1.5deg) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pc-deal {
+  animation: pc-deal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Card back lattice (empty state / loading deck) */
+.pc-back {
+  border-radius: 14px;
+  border: 1px solid var(--color-gold-dim);
+  background:
+    repeating-linear-gradient(45deg, rgba(230, 192, 104, 0.16) 0 2px, transparent 2px 10px),
+    repeating-linear-gradient(-45deg, rgba(230, 192, 104, 0.16) 0 2px, transparent 2px 10px),
+    #14213f;
+  box-shadow: inset 0 0 0 4px #14213f, inset 0 0 0 5px rgba(230, 192, 104, 0.5), 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-deal {
+    animation: none;
+  }
+  .cue-flip-inner,
+  .pc-face {
+    transition: none;
+  }
 }

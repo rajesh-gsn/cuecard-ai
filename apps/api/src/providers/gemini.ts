@@ -7,7 +7,7 @@ import {
 } from '@cuecard/shared';
 import { z } from 'zod';
 import type { AppConfig } from '../config.js';
-import { formatContextPrompt, type YouTubeContext } from './transcript.js';
+import { fetchYouTubeContext, formatContextPrompt, type YouTubeContext } from './transcript.js';
 
 const GeminiRawOutputSchema = z.object({
   videoTitle: z.string().default('Analyzed YouTube Video'),
@@ -247,9 +247,19 @@ export function parseSummaryBlock(
  * Step 1: Asks Gemini directly for a concise timestamped plain-text summary of the YouTube video
  * (~10s with LOW thinking + MEDIA_RESOLUTION_LOW).
  */
+export interface AnalysisWindow {
+  startSec: number;
+  endSec: number;
+}
+
+function mmss(sec: number): string {
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+}
+
 export async function summarizeYouTubeWithGemini(
   videoId: string,
   config: AppConfig,
+  window?: AnalysisWindow,
 ): Promise<{ videoTitle: string; channelName: string; durationSec: number; summary: string }> {
   const videoUrl = toCanonicalYouTubeUrl(videoId);
   const rawText = await callGeminiRest(
@@ -264,9 +274,21 @@ export async function summarizeYouTubeWithGemini(
                 fileUri: videoUrl,
                 mimeType: 'video/*',
               },
+              ...(window
+                ? {
+                    videoMetadata: {
+                      startOffset: `${window.startSec}s`,
+                      endOffset: `${window.endSec}s`,
+                    },
+                  }
+                : {}),
             },
             {
-              text: `Summarize this YouTube video (${videoUrl}) concisely using this exact plain-text header format:
+              text: `${
+                window
+                  ? `Only the segment ${mmss(window.startSec)}–${mmss(window.endSec)} of the video is provided. Use ABSOLUTE video timestamps (e.g. a moment 10s into the segment is [${mmss(window.startSec + 10)}]) and ignore anything outside the segment.\n`
+                  : ''
+              }Summarize this YouTube video (${videoUrl}) concisely using this exact plain-text header format:
 TITLE: <video title>
 CHANNEL: <channel name>
 DURATION_SEC: <integer seconds>
@@ -347,10 +369,40 @@ Return strict JSON only.`,
 export async function runSummaryFirstGeminiExtractor(
   videoId: string,
   config: AppConfig,
+  window?: AnalysisWindow,
+  opts: { preferVideo?: boolean } = {},
 ): Promise<CueTimeline> {
   const started = performance.now();
-  const summaryData = await summarizeYouTubeWithGemini(videoId, config);
-  return extractCardsFromSummary(videoId, summaryData, config, started);
+
+  // First fetch: captions + transcript + description (text-only, fast and cheap).
+  // Video input is only used as the deep pass, or when no usable text exists.
+  if (!opts.preferVideo) {
+    const ctx = await fetchYouTubeContext(videoId);
+    if (ctx) {
+      const lines = window
+        ? ctx.transcriptLines.filter((l) => l.startSec >= window.startSec && l.startSec < window.endSec)
+        : ctx.transcriptLines;
+      if (lines.length > 0) {
+        const timeline = await runFastTranscriptExtractor({ ...ctx, transcriptLines: lines }, config, window);
+        return applyWindow(timeline, window);
+      }
+    }
+  }
+
+  const summaryData = await summarizeYouTubeWithGemini(videoId, config, window);
+  const timeline = await extractCardsFromSummary(videoId, summaryData, config, started);
+  return applyWindow(timeline, window);
+}
+
+/** Keep only cards overlapping the analyzed slice; times remain absolute video seconds. */
+function applyWindow(timeline: CueTimeline, window?: AnalysisWindow): CueTimeline {
+  if (!window) return timeline;
+  timeline.window = window;
+  timeline.durationSec = Math.max(timeline.durationSec, window.endSec);
+  timeline.cards = timeline.cards.filter(
+    (c) => c.endSec >= window.startSec && c.startSec <= window.endSec,
+  );
+  return timeline;
 }
 
 /**
@@ -359,6 +411,7 @@ export async function runSummaryFirstGeminiExtractor(
 export async function runFastTranscriptExtractor(
   ctx: YouTubeContext,
   config: AppConfig,
+  window?: AnalysisWindow,
 ): Promise<CueTimeline> {
   const started = performance.now();
   const videoUrl = toCanonicalYouTubeUrl(ctx.videoId);
@@ -373,7 +426,11 @@ export async function runFastTranscriptExtractor(
           role: 'user',
           parts: [
             {
-              text: `Extract all Travel, Kitchen, and Claim-Receipt Cue Cards with accurate [startSec, endSec] windows from this YouTube video's metadata and timed transcript (${videoUrl}). Return strict JSON only.\n\n${formatContextPrompt(ctx)}`,
+              text: `${
+                window
+                  ? `Only the segment ${mmss(window.startSec)}–${mmss(window.endSec)} is provided (transcript lines are already limited to it). Use ABSOLUTE video seconds for startSec/endSec and ignore anything outside the segment.\n`
+                  : ''
+              }Extract all Travel, Kitchen, and Claim-Receipt Cue Cards with accurate [startSec, endSec] windows from this YouTube video's metadata and timed transcript (${videoUrl}). Return strict JSON only.\n\n${formatContextPrompt(ctx)}`,
             },
           ],
         },

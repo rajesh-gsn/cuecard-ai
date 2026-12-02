@@ -20,6 +20,16 @@ function makeTestConfig(cacheDir: string): AppConfig {
     hasGeminiKey: false,
     hasMapsKey: false,
     effectiveMode: 'demo',
+    billing: {
+      enabled: false,
+      priceInr: 20,
+      unlockDays: 7,
+      maxWindows: 30,
+      razorpayKeyId: '',
+      razorpayKeySecret: '',
+      razorpayWebhookSecret: '',
+      store: 'memory',
+    },
   };
 }
 

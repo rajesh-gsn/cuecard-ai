@@ -1,15 +1,16 @@
 import { buildTravelConvertibleActions, type TravelCard } from '@cuecard/shared';
 import { AlertTriangle, Car, ExternalLink, MapPin, Navigation, RotateCw, Star, Utensils } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { FlippableCueCard } from './FlippableCueCard.js';
+import { PlayingCard } from './PlayingCard.js';
 
 interface TravelCardViewProps {
   card: TravelCard;
   isActive: boolean;
+  dealIndex?: number;
   onJump: (sec: number) => void;
 }
 
-export function TravelCardView({ card, isActive, onJump }: TravelCardViewProps) {
+export function TravelCardView({ card, isActive, onJump, dealIndex }: TravelCardViewProps) {
   const [flipped, setFlipped] = useState(false);
 
   const emoji = card.emoji ?? (card.status === 'CLOSED' ? '🚫' : '📍');
@@ -25,9 +26,6 @@ export function TravelCardView({ card, isActive, onJump }: TravelCardViewProps) 
   const statusLabel =
     card.status === 'OPEN_NOW' ? 'Open Now' : card.status === 'CLOSED' ? 'Closed' : 'Unverified';
 
-  const borderClass = isActive
-    ? 'border-emerald-400 bg-emerald-950/30 shadow-[0_0_0_1px_rgba(52,211,153,0.4)]'
-    : 'border-emerald-500/35 bg-slate-900/90 hover:border-emerald-400/65';
 
   const front = (
     <div className="flex h-full flex-col justify-between">
@@ -202,5 +200,15 @@ export function TravelCardView({ card, isActive, onJump }: TravelCardViewProps) 
     </div>
   );
 
-  return <FlippableCueCard flipped={flipped} borderClass={borderClass} front={front} back={back} />;
+  return (
+    <PlayingCard
+      lens="travel"
+      rank={card.timestampLabel}
+      isActive={isActive}
+      flipped={flipped}
+      dealIndex={dealIndex}
+      front={front}
+      back={back}
+    />
+  );
 }

@@ -70,6 +70,16 @@ curl -s -X POST http://localhost:8787/api/ask -H "Content-Type: application/json
 curl -s -X POST http://localhost:8787/api/dispatch -H "Content-Type: application/json" -d '{"videoId":"blrFood2026","target":"commerce_cart","provider":"zepto"}'
 ```
 
+## Sponsor-a-video (optional, Razorpay)
+
+Disabled by default. When enabled, the first person to open a video nobody has processed can **sponsor** it (₹10 by default); after that everyone gets the results for free. To try it locally with Razorpay **test mode**:
+
+1. Create keys in the Razorpay Dashboard (Test Mode → Account & Settings → API Keys) and set `BILLING_ENABLED=true`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` in `.env` (see `.env.example`).
+2. `npm run dev`, then open any non-demo video. The deck shows a **Sponsor** card that opens the hosted checkout page (`/pay`).
+3. Pay with Razorpay's test card/UPI details. The checkout callback applies the sponsorship immediately; for the webhook, expose the API with a tunnel (ngrok/Cloudflare) and add `https://<tunnel>/api/billing/webhook` in Dashboard → Webhooks (events `payment.captured`, `order.paid`).
+
+On Cloud Run set `BILLING_STORE=firestore` (enable Firestore in Native mode first) so sponsorships and the shared results survive restarts, and provide the Razorpay secrets via Secret Manager.
+
 ## Loading the Chrome MV3 Side Panel & In-Page Pill
 
 1. Build & pack the extension bundle:

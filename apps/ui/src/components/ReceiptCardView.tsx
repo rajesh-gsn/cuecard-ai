@@ -1,15 +1,16 @@
 import type { ReceiptCard } from '@cuecard/shared';
 import { Check, CheckCircle2, Copy, ExternalLink, HelpCircle, RotateCw, ShieldCheck, XCircle } from 'lucide-react';
 import { useState } from 'react';
-import { FlippableCueCard } from './FlippableCueCard.js';
+import { PlayingCard } from './PlayingCard.js';
 
 interface ReceiptCardViewProps {
   card: ReceiptCard;
   isActive: boolean;
+  dealIndex?: number;
   onJump: (sec: number) => void;
 }
 
-export function ReceiptCardView({ card, isActive, onJump }: ReceiptCardViewProps) {
+export function ReceiptCardView({ card, isActive, onJump, dealIndex }: ReceiptCardViewProps) {
   const [flipped, setFlipped] = useState(false);
   const [copiedReceipt, setCopiedReceipt] = useState(false);
 
@@ -37,9 +38,6 @@ export function ReceiptCardView({ card, isActive, onJump }: ReceiptCardViewProps
           };
 
   const VerdictIcon = badgeConfig.icon;
-  const borderClass = isActive
-    ? 'border-indigo-400 bg-indigo-950/30 shadow-[0_0_0_1px_rgba(129,140,248,0.4)]'
-    : 'border-indigo-500/35 bg-slate-900/90 hover:border-indigo-400/65';
 
   const copyReceipt = async () => {
     const sourcesText = card.sources.map((s) => `- ${s.publisher}: ${s.url}`).join('\n');
@@ -180,5 +178,15 @@ export function ReceiptCardView({ card, isActive, onJump }: ReceiptCardViewProps
     </div>
   );
 
-  return <FlippableCueCard flipped={flipped} borderClass={borderClass} front={front} back={back} />;
+  return (
+    <PlayingCard
+      lens="receipt"
+      rank={card.timestampLabel}
+      isActive={isActive}
+      flipped={flipped}
+      dealIndex={dealIndex}
+      front={front}
+      back={back}
+    />
+  );
 }
