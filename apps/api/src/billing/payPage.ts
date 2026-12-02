@@ -20,6 +20,8 @@ export function renderPayPage(): string {
   button { width:100%; margin-top:14px; padding:12px; border:0; border-radius:12px; font:700 15px inherit;
     background:#e6c068; color:#0a1020; cursor:pointer; }
   button:disabled { opacity:.55; cursor:default; }
+  .share { display:none; box-sizing:border-box; width:100%; margin-top:14px; padding:12px; border-radius:12px; text-align:center;
+    font:700 15px inherit; background:#128c4a; color:#fff; text-decoration:none; }
   .note { font-size:12px; color:#5b5b73; }
   a { color:#1b2a4e; }
   .ok { color:#047857; font-weight:600; } .err { color:#be123c; }
@@ -33,6 +35,7 @@ export function renderPayPage(): string {
   <p class="note" id="terms"></p>
   <button id="pay" disabled>Pay</button>
   <p id="msg" class="note"></p>
+  <a id="share" class="share" target="_blank" rel="noopener">Share on WhatsApp</a>
   <p class="note"><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="/refund.html">Refunds</a></p>
 </main>
 <script>
@@ -88,8 +91,13 @@ export function renderPayPage(): string {
               .then(function (v) {
                 if (!v.ok) throw new Error(v.body.error || 'Verification failed.');
                 $('price').textContent = '✓ Thank you!';
+                $('terms').textContent = "You've unlocked this video for everyone. Anyone who opens it in CueCard now gets its cue cards free.";
+                $('pay').style.display = 'none';
+                var link = location.origin + '/?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + videoId);
+                var text = 'I just sponsored this video on CueCard AI, so anyone can get its travel, recipe and fact-check cards free: ' + link;
+                $('share').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+                $('share').style.display = 'block';
                 msg('Return to the YouTube tab. CueCard will continue by itself.', 'ok');
-                setTimeout(function () { window.close(); }, 2500);
               }).catch(function (e) { msg(e.message + ' If you were charged, it will be applied within a minute.', 'err'); });
           },
           modal: { ondismiss: function () { $('pay').disabled = false; msg(''); } }
