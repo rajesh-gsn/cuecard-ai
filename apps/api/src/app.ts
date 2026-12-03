@@ -59,6 +59,29 @@ export function createApp(config: AppConfig, deps: AppDeps = {}) {
     });
   });
 
+  // Digital Asset Links: lets the Android app (a Trusted Web Activity) hide the browser bar.
+  // ANDROID_SHA256_FINGERPRINTS = comma-separated SHA-256 signing-cert fingerprints (public values).
+  app.get('/.well-known/assetlinks.json', (c) => {
+    const fingerprints = (process.env.ANDROID_SHA256_FINGERPRINTS ?? '')
+      .split(',')
+      .map((f) => f.trim().toUpperCase())
+      .filter(Boolean);
+    return c.json(
+      fingerprints.length
+        ? [
+            {
+              relation: ['delegate_permission/common.handle_all_urls'],
+              target: {
+                namespace: 'android_app',
+                package_name: 'ai.cuecard.app',
+                sha256_cert_fingerprints: fingerprints,
+              },
+            },
+          ]
+        : [],
+    );
+  });
+
   app.get('/api/demos', (c) => {
     return c.json({
       mode: config.effectiveMode,
